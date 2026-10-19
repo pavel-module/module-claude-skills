@@ -13,6 +13,7 @@ folder in and it works.
 | Skill | Version | What it does |
 |---|---|---|
 | [apps-exam-screens](apps-exam-screens/) | [1.0.0](apps-exam-screens/CHANGELOG.md) | Turns screen recordings of a mobile app into a named, deduplicated, PII-redacted set of screenshots for UX teardowns |
+| [figma-component-builder](figma-component-builder/) | [1.0.0](figma-component-builder/CHANGELOG.md) | Builds one design-system component in Figma from its spec — every variant, state, theme and platform — bound to design tokens, never to hardcoded values |
 
 ## Install
 
@@ -29,8 +30,8 @@ the update. Copying the folder works too, but copies drift.
 
 Per-project install is the same thing pointed at `<project>/.claude/skills/`.
 
-Each skill lists its own requirements in its README. Nothing here needs more
-than ffmpeg and Pillow.
+Each skill lists its own requirements in its README — a couple of command-line
+tools for some, an MCP server for others. Nothing needs a build step.
 
 ## Versioning
 
