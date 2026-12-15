@@ -13,6 +13,22 @@ read for a skill as:
 
 ## [Unreleased]
 
+## [1.2.0] — 2026-12-14
+
+### Added
+
+- `timeline.py` — measures time on screen. `--scan` splits every recording into
+  still and moving segments with start and duration, on the same grid
+  `extract_frames.py` uses; `--sheet` lays one window of a recording out as a
+  contact sheet labelled with timings; `--grab` adds a frame at a given time to
+  the manifest under an `f9…` id, so `rename_screens.py` lays it out like any
+  other. Catches what extraction cannot: states shorter than `--min-stable`,
+  screens dropped as near-duplicates, and how long a wait actually lasted.
+- `SKILL.md`, section *Measuring time on screen*: how to pick a window, where a
+  wait starts and ends, what precision to quote, and what not to measure from a
+  recording at all. Step 1 now says what extraction misses; the report lists
+  measurements with recording and timecode.
+
 ## [1.1.0] — 2026-11-25
 
 ### Added
@@ -59,5 +75,7 @@ deduplicated, PII-redacted set of screenshots.
   MRZ on the back of an ID is worse than no detector, because it feels like it
   worked.
 
-[Unreleased]: https://github.com/pavel-module/module-claude-skills/compare/apps-exam-screens-v1.0.0...HEAD
+[Unreleased]: https://github.com/pavel-module/module-claude-skills/compare/apps-exam-screens-v1.2.0...HEAD
+[1.2.0]: https://github.com/pavel-module/module-claude-skills/compare/apps-exam-screens-v1.1.0...apps-exam-screens-v1.2.0
+[1.1.0]: https://github.com/pavel-module/module-claude-skills/compare/apps-exam-screens-v1.0.0...apps-exam-screens-v1.1.0
 [1.0.0]: https://github.com/pavel-module/module-claude-skills/releases/tag/apps-exam-screens-v1.0.0

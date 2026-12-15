@@ -1,11 +1,11 @@
 ---
 name: apps-exam-screens
-description: Turns screen recordings of a mobile app into individual screenshots, removes duplicates, groups them by scenario, redacts personal data and lays them out in screens/ named XX-AppName-ScenarioName-State. Use when asked to break down screen recordings, pull screens out of a video, cut screenshots for an app teardown, or when new recordings are dropped into an assets/ folder.
+description: Turns screen recordings of a mobile app into individual screenshots, removes duplicates, groups them by scenario, redacts personal data and lays them out in screens/ named XX-AppName-ScenarioName-State. Use when asked to break down screen recordings, pull screens out of a video, cut screenshots for an app teardown, when new recordings are dropped into an assets/ folder, or when asked how long a screen, a loader or an operation took in a recording.
 ---
 
 # Screen recordings into screens
 
-Version 1.1.0 — see `CHANGELOG.md` for what changed.
+Version 1.2.0 — see `CHANGELOG.md` for what changed.
 
 ## Input and output
 
@@ -15,7 +15,8 @@ An exam folder is any folder with an `assets/` directory of recordings inside it
 <exam>/
 ├── assets/        ← screen recordings, provided by the user, never modify
 ├── .work/         ← scratch: frames/, thumbs/, grid/, preview/, originals/,
-│                    manifest.json, map.tsv, redact.tsv (keep out of git)
+│                    timeline/, manifest.json, map.tsv, redact.tsv
+│                    (keep out of git)
 └── screens/       ← result: XX-AppName-ScenarioName-State.png + index.md
 ```
 
@@ -52,6 +53,12 @@ Knobs, when the result is off:
 | `--dry-run` | — | estimate the screen count without extracting frames |
 
 Ten minutes of video takes roughly 1.5–2 minutes.
+
+What this step cannot catch: a state that held still for less than
+`--min-stable` (a toast, a spinner, a disabled button while a quote loads) and
+a screen that differs from one already kept only in a small area (the same
+balance screen with the numbers hidden). If the teardown needs either, or needs
+to know how long something took, see *Measuring time on screen* below.
 
 ### 2. Review and select
 
@@ -194,7 +201,8 @@ visible, and that is the structure of the document.
 
 How many screens, which scenarios they fall into, what was discarded and why,
 how many megabytes `screens/` weighs, how many frames carried personal data and
-what was redacted on them.
+what was redacted on them. If anything was measured, list each measurement
+with its recording and timecode, so it can be checked against the video.
 
 ### 7. Hand off to the project
 
@@ -203,6 +211,56 @@ checklist of what has been captured, a coverage table, a status page. Look for
 a `CLAUDE.md` in the folders above the exam folder. If one describes what to do
 when screens change, do it now, in the same run, and say in the report what was
 updated. If none does, skip this step.
+
+## Measuring time on screen
+
+Optional, for teardowns that look at waiting, feedback and status: how long the
+app made the user wait and what it said meanwhile. `timeline.py` keeps what
+step 1 throws away — every stretch of the recording, still or moving, with its
+start and duration.
+
+```bash
+# 1. split every recording into still and moving segments (cached per recording)
+python3 $S/timeline.py $E --scan
+# 2. a contact sheet of one window, one tile per segment, labelled start · duration
+python3 $S/timeline.py $E --sheet "12-05-59" 20 40 bank-verify
+# 3. a state worth keeping as a screen: add that frame to the manifest
+python3 $S/timeline.py $E --grab "12-05-59" 26.1 f9001
+```
+
+A recording is named by any unique part of its file name. Scanning runs at
+about 25× real time: an 80-second recording takes 3 seconds. Results go to
+`.work/timeline/`: `<recording>.json` with segments
+`{kind: still|motion, start, end, dur, band}`, and `<NAME>.jpg` sheets.
+
+Reading a sheet:
+
+- Black label — the screen held still; red — something moved: a transition,
+  scrolling, an animated loader. `band` on a still tile means something moved
+  in the top 12% of the screen while the rest held still — a toast or a banner.
+- **Pick the window from `screens/index.md`**: the timecodes of the screens on
+  either side of the operation, with a few seconds of margin.
+- **A wait** runs from the first frame after the tap to the first still frame
+  of the result. Read both boundaries off the sheet, and look at the tiles, not
+  only at the JSON: an animated spinner is "motion", a static "Please wait" is
+  "still", and both are waiting.
+- **Precision** is one sample, 0.25 s at the default `--fps 4`. Quote waits to a
+  quarter of a second, no finer. When a sub-second difference matters, delete
+  that recording's JSON and rescan with `--fps 8`.
+- `--min-still 0` shows every still segment, the shortest included;
+  `--min-motion` hides short motion (default 1.0 s).
+- A process that spans recordings or days — a bank account under review, a
+  withdrawal that settles tomorrow — is not measured here. Take it from the
+  dates on screen and in the app's own history, and say which.
+
+Grabbed frames:
+
+- Use ids from `f9001` up; they can never clash with the ones `extract_frames.py`
+  hands out. The next free id is one above the highest `f9…` in the manifest.
+- They then go through steps 3–5 like any other frame: a row in a mapping file,
+  `rename_screens.py`, redaction if flagged `PII`. Numbering continues.
+- `extract_frames.py` wipes `.work/frames/` and rewrites the manifest. Grab after
+  extracting; if you extract again, grab again.
 
 ## Never
 

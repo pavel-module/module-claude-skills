@@ -6,9 +6,11 @@ duplicates, groups them by user journey, redacts personal data and lays
 everything out with an index that points back to the source timecode.
 
 Built for UX teardowns, where the raw material is a ten-minute screen recording
-and what you actually need is forty labelled screens.
+and what you actually need is forty labelled screens. It can also measure
+time on screen: how long a loader ran, what flashed by for a quarter of a
+second, how long the user waited before anything happened.
 
-**Version 1.1.0** · [Changelog](CHANGELOG.md) ·
+**Version 1.2.0** · [Changelog](CHANGELOG.md) ·
 [Releases](https://github.com/pavel-module/module-claude-skills/releases?q=apps-exam-screens)
 
 ## Install
@@ -87,6 +89,15 @@ minute on the clock would count as a new screen.
 On a 1260×2736 recording this yields ~90 candidate screens from 11 minutes of
 video in about 25 seconds of analysis.
 
+## How timing works
+
+Extraction keeps screens that held still, which is exactly what loses a toast,
+a spinner or a button disabled while a quote loads. `timeline.py` keeps
+everything: it splits each recording into still and moving segments with start
+and duration, lays a chosen window out as a contact sheet labelled with timings,
+and can pull any frame from it into the screen set. Precision is one sample,
+0.25 s by default.
+
 ## How redaction works
 
 There is deliberately no face or text auto-detection. A detector that finds the
@@ -110,3 +121,4 @@ reversible with `--restore`.
 | `scripts/extract_frames.py` | video → unique screen frames |
 | `scripts/rename_screens.py` | selected frames → `screens/` + `index.md` |
 | `scripts/redact_screens.py` | coordinate grid, zone preview, redaction |
+| `scripts/timeline.py` | still and moving segments with durations, timing sheets, extra frames |
