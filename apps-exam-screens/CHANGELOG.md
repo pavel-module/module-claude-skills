@@ -13,6 +13,15 @@ read for a skill as:
 
 ## [Unreleased]
 
+## [1.1.0] — 2026-11-25
+
+### Added
+
+- Step 7, *Hand off to the project*: after the screens are laid out, follow
+  whatever the project's `CLAUDE.md` says should happen when screens change —
+  for example, refreshing a checklist of captured scenarios — in the same run,
+  and name what was updated in the report.
+
 ## [1.0.0] — 2026-10-14
 
 First public release. Takes a folder of screen recordings and returns a named,

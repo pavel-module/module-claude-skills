@@ -5,7 +5,7 @@ description: Turns screen recordings of a mobile app into individual screenshots
 
 # Screen recordings into screens
 
-Version 1.0.0 — see `CHANGELOG.md` for what changed.
+Version 1.1.0 — see `CHANGELOG.md` for what changed.
 
 ## Input and output
 
@@ -195,6 +195,14 @@ visible, and that is the structure of the document.
 How many screens, which scenarios they fall into, what was discarded and why,
 how many megabytes `screens/` weighs, how many frames carried personal data and
 what was redacted on them.
+
+### 7. Hand off to the project
+
+New screens usually mean something else in the project is now out of date — a
+checklist of what has been captured, a coverage table, a status page. Look for
+a `CLAUDE.md` in the folders above the exam folder. If one describes what to do
+when screens change, do it now, in the same run, and say in the report what was
+updated. If none does, skip this step.
 
 ## Never
 

@@ -8,7 +8,7 @@ everything out with an index that points back to the source timecode.
 Built for UX teardowns, where the raw material is a ten-minute screen recording
 and what you actually need is forty labelled screens.
 
-**Version 1.0.0** · [Changelog](CHANGELOG.md) ·
+**Version 1.1.0** · [Changelog](CHANGELOG.md) ·
 [Releases](https://github.com/pavel-module/module-claude-skills/releases?q=apps-exam-screens)
 
 ## Install

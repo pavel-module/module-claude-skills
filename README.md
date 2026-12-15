@@ -12,7 +12,7 @@ folder in and it works.
 
 | Skill | Version | What it does |
 |---|---|---|
-| [apps-exam-screens](apps-exam-screens/) | [1.0.0](apps-exam-screens/CHANGELOG.md) | Turns screen recordings of a mobile app into a named, deduplicated, PII-redacted set of screenshots for UX teardowns |
+| [apps-exam-screens](apps-exam-screens/) | [1.1.0](apps-exam-screens/CHANGELOG.md) | Turns screen recordings of a mobile app into a named, deduplicated, PII-redacted set of screenshots for UX teardowns |
 | [figma-component-builder](figma-component-builder/) | [1.0.0](figma-component-builder/CHANGELOG.md) | Builds one design-system component in Figma from its spec — every variant, state, theme and platform — bound to design tokens, never to hardcoded values |
 
 ## Install
