@@ -10,7 +10,7 @@ and what you actually need is forty labelled screens. It can also measure
 time on screen: how long a loader ran, what flashed by for a quarter of a
 second, how long the user waited before anything happened.
 
-**Version 1.2.0** · [Changelog](CHANGELOG.md) ·
+**Version 1.3.0** · [Changelog](CHANGELOG.md) ·
 [Releases](https://github.com/pavel-module/module-claude-skills/releases?q=apps-exam-screens)
 
 ## Install

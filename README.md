@@ -1,124 +1,101 @@
-# apps-exam-screens
+# Claude Code skills
 
-A Claude Code skill that turns screen recordings of a mobile app into a clean,
-named set of screenshots: it cuts the video into distinct screens, removes
-duplicates, groups them by user journey, redacts personal data and lays
-everything out with an index that points back to the source timecode.
+Skills I build for my own work and keep here in the open. They come out of
+running a small fintech-focused UX studio, so they lean towards research,
+teardowns and the unglamorous parts of design work that are worth automating.
 
-Built for UX teardowns, where the raw material is a ten-minute screen recording
-and what you actually need is forty labelled screens. It can also measure
-time on screen: how long a loader ran, what flashed by for a quarter of a
-second, how long the user waited before anything happened.
+Each skill is a self-contained folder: a `SKILL.md` telling Claude how to do the
+job, and whatever scripts it needs. No frameworks, no build step — drop the
+folder in and it works.
 
-**Version 1.2.0** · [Changelog](CHANGELOG.md) ·
-[Releases](https://github.com/pavel-module/module-claude-skills/releases?q=apps-exam-screens)
+## Skills
+
+| Skill | Version | What it does |
+|---|---|---|
+| [apps-exam-screens](apps-exam-screens/) | [1.3.0](apps-exam-screens/CHANGELOG.md) | Turns screen recordings of a mobile app into a named, deduplicated, PII-redacted set of screenshots for UX teardowns; measures time on screen and cuts short real-speed clips of transitions |
+| [figma-component-builder](figma-component-builder/) | [1.0.0](figma-component-builder/CHANGELOG.md) | Builds one design-system component in Figma from its spec — every variant, state, theme and platform — bound to design tokens, never to hardcoded values |
 
 ## Install
 
-Clone the repository and symlink this skill into your Claude Code skills folder:
+Clone the repository and symlink the skills you want into your Claude Code
+skills folder:
 
 ```bash
 git clone https://github.com/pavel-module/module-claude-skills.git
 ln -s "$PWD/module-claude-skills/apps-exam-screens" ~/.claude/skills/apps-exam-screens
 ```
 
-`~/.claude/skills/` makes it available in every project; `<project>/.claude/skills/`
-scopes it to one. Claude Code picks the skill up on the next session.
+A symlink means one copy on the machine: pull the repo and every project sees
+the update. Copying the folder works too, but copies drift.
 
-A symlink keeps one copy on the machine, so `git pull` updates every project at
-once. To stay on a specific version, check out its tag in the clone:
+Per-project install is the same thing pointed at `<project>/.claude/skills/`.
+
+Each skill lists its own requirements in its README — a couple of command-line
+tools for some, an MCP server for others. Nothing needs a build step.
+
+## Versioning
+
+Each skill is versioned on its own, because each is installed on its own. A
+skill's version says nothing about the others, and the repository has no version
+of its own.
+
+Versions follow [SemVer](https://semver.org/), read for a skill as:
+
+- **MAJOR** — the procedure or file layout changes in a way that breaks existing
+  work: folder structure, mapping file format, output naming;
+- **MINOR** — a new capability, flag or rule;
+- **PATCH** — fixes and wording that change no behaviour.
+
+Every skill keeps a `CHANGELOG.md`. Releases are tagged `<skill>-vX.Y.Z` and
+published under [Releases](https://github.com/pavel-module/module-claude-skills/releases),
+so a release always names the skill it belongs to.
+
+To update an installed skill, pull the repository — a symlinked skill follows
+along. To pin a version, check out its tag instead:
 
 ```bash
 git checkout apps-exam-screens-v1.0.0
 ```
 
-Copying the folder instead of symlinking works too, but copies drift.
+<details>
+<summary>Cutting a release</summary>
 
-## Requirements
+1. Move the entries from `## [Unreleased]` into a new version heading in the
+   skill's `CHANGELOG.md`, with today's date.
+2. Bump the version line in the skill's `SKILL.md` and `README.md`.
+3. Commit, then tag and publish, taking the notes straight from the changelog
+   section so the two can never disagree:
 
-| What | Why | Install |
-|---|---|---|
-| ffmpeg + ffprobe | frame extraction | `brew install ffmpeg` · `apt install ffmpeg` · `winget install ffmpeg` |
-| Python 3.8+ | the scripts | usually already there |
-| Pillow | grid, previews, redaction | `python3 -m pip install Pillow` |
+```bash
+SKILL=apps-exam-screens
+VERSION=1.2.0
+awk -v v="$VERSION" '$0 ~ "^## \\["v"\\]" {f=1; next} /^## \[/ {f=0} f' \
+  "$SKILL/CHANGELOG.md" > /tmp/notes.md
 
-Nothing else — no numpy, no OpenCV, no ImageMagick. The scripts check their
-dependencies on start and name what is missing.
-
-Works on macOS, Linux and Windows. The font used for grid labels is looked up in
-the system font paths of all three, falling back to Pillow's built-in font.
-
-## Use
-
-Create a folder for the teardown, drop the recordings into `assets/`, and ask
-Claude to break them down:
-
+git tag "$SKILL-v$VERSION"
+git push origin "$SKILL-v$VERSION"
+gh release create "$SKILL-v$VERSION" --title "$SKILL $VERSION" --notes-file /tmp/notes.md
 ```
-exams/01-appname/
-└── assets/
-    ├── ScreenRecording_1.mp4
-    └── ScreenRecording_2.mp4
-```
+</details>
 
-Claude then follows the procedure in `SKILL.md`: extracts the frames, reviews
-them, groups them by scenario, redacts personal data and lays the result out in
-`screens/` next to an `index.md` giving the source file and timecode of every
-screen.
+## What a skill is
 
-```
-exams/01-appname/screens/
-├── 01-AppName-AppStore-Listing.png
-├── 02-AppName-Launch-Splash.png
-├── 03-AppName-SignIn-Empty.png
-├── ...
-└── index.md
-```
+A [Claude Code skill](https://docs.claude.com/en/docs/claude-code/skills) is a
+folder with a `SKILL.md` whose front matter describes when it applies. Claude
+loads the instructions when the task matches and follows them instead of
+improvising. Scripts next to it do the deterministic work; the judgement calls
+stay with the model.
 
-The scripts also run standalone, without Claude — each has `--help`.
+That split is the point of these skills. Extracting frames from a video is
+mechanical and belongs in a script. Deciding that two frames are the same screen
+in different states, or that a surname is still showing through a redaction, is
+not — so the skills are written to hand each part to whichever is better at it.
 
-## How the extraction works
+## Licence
 
-Not "a frame every N seconds" and not scene detection: both produce piles of
-frames caught mid-animation. The script samples the video in grayscale and looks
-for *settled runs* — stretches where the picture stops changing for longer than
-half a second, meaning the transition has finished. One frame is taken from each
-run, then duplicates are dropped within and across recordings. The status bar
-and home indicator are excluded from the comparison, otherwise every passing
-minute on the clock would count as a new screen.
+MIT. Use them, change them, ship them.
 
-On a 1260×2736 recording this yields ~90 candidate screens from 11 minutes of
-video in about 25 seconds of analysis.
+---
 
-## How timing works
-
-Extraction keeps screens that held still, which is exactly what loses a toast,
-a spinner or a button disabled while a quote loads. `timeline.py` keeps
-everything: it splits each recording into still and moving segments with start
-and duration, lays a chosen window out as a contact sheet labelled with timings,
-and can pull any frame from it into the screen set. Precision is one sample,
-0.25 s by default.
-
-## How redaction works
-
-There is deliberately no face or text auto-detection. A detector that finds the
-face but misses the MRZ on the back of an ID is worse than useless, because it
-feels like it worked. Instead the skill gives the agent a coordinate grid to
-read zones off, a zoom to mark up individual fields inside a document, and an
-outline preview to verify the aim before anything is painted over.
-
-The rule it follows: redact the value, keep the interface. Field labels, the
-document type, the header and the layout stay readable, because that is what
-makes the screenshot worth keeping.
-
-Originals are stashed in `.work/originals/`, so redaction is idempotent and
-reversible with `--restore`.
-
-## Files
-
-| File | What it does |
-|---|---|
-| `SKILL.md` | the procedure and the rules: what to discard, how to name, what to redact |
-| `scripts/extract_frames.py` | video → unique screen frames |
-| `scripts/rename_screens.py` | selected frames → `screens/` + `index.md` |
-| `scripts/redact_screens.py` | coordinate grid, zone preview, redaction |
-| `scripts/timeline.py` | still and moving segments with durations, timing sheets, extra frames |
+Built by [Pavel Chelyuskin](https://www.linkedin.com/in/paveliche) at
+[Module Agency](https://www.module.agency) — UX for fintech.
