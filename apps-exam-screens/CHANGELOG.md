@@ -13,6 +13,21 @@ read for a skill as:
 
 ## [Unreleased]
 
+## [1.3.0] — 2026-12-16
+
+### Added
+
+- `cut_clips.py` — cuts short clips out of the recordings for findings a still
+  cannot show: a number that changes after the screen opens, a sheet that
+  slides in before the button, a wait that runs long. Takes a TSV of
+  recording, window, scenario and state; writes `clips/cNN-App-Scenario-State.mp4`
+  (H.264, no sound, 720 px, 30 fps, real speed), a poster from the last frame,
+  and a row in `clips/index.md` with the source and window. `--rebuild N|all`
+  re-cuts from the index. Refuses windows over 30 s; no redaction — clips are
+  cut from stretches without personal data.
+- `SKILL.md`, section *Clips*: when a clip beats a pair of stills, how long,
+  why never to change the speed, and how to check every frame for personal data.
+
 ## [1.2.0] — 2026-12-14
 
 ### Added

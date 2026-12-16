@@ -1,11 +1,11 @@
 ---
 name: apps-exam-screens
-description: Turns screen recordings of a mobile app into individual screenshots, removes duplicates, groups them by scenario, redacts personal data and lays them out in screens/ named XX-AppName-ScenarioName-State. Use when asked to break down screen recordings, pull screens out of a video, cut screenshots for an app teardown, when new recordings are dropped into an assets/ folder, or when asked how long a screen, a loader or an operation took in a recording.
+description: Turns screen recordings of a mobile app into individual screenshots, removes duplicates, groups them by scenario, redacts personal data and lays them out in screens/ named XX-AppName-ScenarioName-State. Use when asked to break down screen recordings, pull screens out of a video, cut screenshots for an app teardown, when new recordings are dropped into an assets/ folder, or when asked how long a screen, a loader or an operation took in a recording, or to cut a short clip of a transition for a finding a still cannot show.
 ---
 
 # Screen recordings into screens
 
-Version 1.2.0 — see `CHANGELOG.md` for what changed.
+Version 1.3.0 — see `CHANGELOG.md` for what changed.
 
 ## Input and output
 
@@ -17,7 +17,8 @@ An exam folder is any folder with an `assets/` directory of recordings inside it
 ├── .work/         ← scratch: frames/, thumbs/, grid/, preview/, originals/,
 │                    timeline/, manifest.json, map.tsv, redact.tsv
 │                    (keep out of git)
-└── screens/       ← result: XX-AppName-ScenarioName-State.png + index.md
+├── screens/       ← result: XX-AppName-ScenarioName-State.png + index.md
+└── clips/         ← optional: cNN-AppName-ScenarioName-State.mp4 + .jpg + index.md
 ```
 
 Requires `ffmpeg` in PATH and Python 3.8+ with Pillow. The scripts say what is missing.
@@ -262,11 +263,51 @@ Grabbed frames:
 - `extract_frames.py` wipes `.work/frames/` and rewrites the manifest. Grab after
   extracting; if you extract again, grab again.
 
+## Clips
+
+Optional, for findings about what happens *between* screens, where a pair of
+stills makes the reader take the change on trust: a number that moves after
+the confirmation opens, a warning sheet that slides in before the button, a
+wait that runs longer than the "a few seconds" it promised, a failure and the
+retry. A clip shows it at real speed.
+
+```bash
+# 1. find the window on a timing sheet (see Measuring time on screen)
+python3 $S/timeline.py $E --sheet "12-27-49" 8 32 eurc
+# 2. one row per clip: recording, from, to, Scenario, State, flag, screens
+printf '12-27-49\t11.0\t22.2\tBuy\tEurcPriceImpact\t\t246, 247\n' > $E/.work/clips.tsv
+python3 $S/cut_clips.py $E --app Tuyo --map $E/.work/clips.tsv
+# 3. check every second of it before anyone else sees it
+ffmpeg -i $E/clips/c01-….mp4 -vf "fps=1,scale=150:-2,tile=10x2" -frames:v 1 $E/.work/check.jpg
+```
+
+Output: `clips/cNN-AppName-Scenario-State.mp4` — H.264, no sound, 720 px wide,
+30 fps, real speed, a few hundred KB — a `.jpg` poster from its last frame,
+and a row in `clips/index.md` with the recording and the window, so the clip
+can always be traced back and re-cut (`--rebuild N|all`). Numbering is its own
+(`c01`, `c02`…), continuous per app, never reset.
+
+Choosing a clip:
+
+- **Only where motion is the evidence.** If two stills side by side say it, use
+  the stills: they can be read, zoomed and quoted. A comparison across networks,
+  apps or days is stills.
+- **Start just before the action, end on the result.** 5–15 seconds; up to 20
+  when the length of a wait is the point. The script refuses anything over 30.
+- **Never speed up or slow down.** A clip that shows a wait is a measurement.
+- **No personal data in any frame.** Clips are not redacted: pick a window that
+  avoids names, handles, card digits, addresses, documents, the keyboard on a
+  personal field — and end the clip before the screen that shows them. Check
+  the contact sheet frame by frame, not only the poster. If a window cannot
+  avoid it, flag the row `PII` and use redacted stills instead.
+- **Newest capture only**, like screens: a clip of a scenario that a later
+  recording shot again is history.
+
 ## Never
 
 - Never overwrite or delete anything in `assets/` — those are the source files.
 - Never commit `.work/` or `assets/`. Recordings run to gigabytes and must not
-  enter git; only `screens/` belongs in the repository. If the project does not
+  enter git; only `screens/` and `clips/` belong in the repository. If the project does not
   ignore them yet, add `**/.work/` and the path to `assets/` to `.gitignore`.
 - Never invent scenario names when the frames show what the app calls the step —
   use the app's own wording.

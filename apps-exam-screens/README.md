@@ -122,3 +122,4 @@ reversible with `--restore`.
 | `scripts/rename_screens.py` | selected frames → `screens/` + `index.md` |
 | `scripts/redact_screens.py` | coordinate grid, zone preview, redaction |
 | `scripts/timeline.py` | still and moving segments with durations, timing sheets, extra frames |
+| `scripts/cut_clips.py` | short real-speed clips of transitions → `clips/` + `index.md` |
