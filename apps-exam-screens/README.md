@@ -10,7 +10,7 @@ and what you actually need is forty labelled screens. It can also measure
 time on screen: how long a loader ran, what flashed by for a quarter of a
 second, how long the user waited before anything happened.
 
-**Version 1.3.0** · [Changelog](CHANGELOG.md) ·
+**Version 1.4.0** · [Changelog](CHANGELOG.md) ·
 [Releases](https://github.com/pavel-module/module-claude-skills/releases?q=apps-exam-screens)
 
 ## Install
@@ -41,6 +41,7 @@ Copying the folder instead of symlinking works too, but copies drift.
 | ffmpeg + ffprobe | frame extraction | `brew install ffmpeg` · `apt install ffmpeg` · `winget install ffmpeg` |
 | Python 3.8+ | the scripts | usually already there |
 | Pillow | grid, previews, redaction | `python3 -m pip install Pillow` |
+| OCR: Xcode Command Line Tools (macOS) or tesseract | `check_pii.py` only | `xcode-select --install` · `brew install tesseract` · `apt install tesseract-ocr` |
 
 Nothing else — no numpy, no OpenCV, no ImageMagick. The scripts check their
 dependencies on start and name what is missing.
@@ -113,6 +114,18 @@ makes the screenshot worth keeping.
 Originals are stashed in `.work/originals/`, so redaction is idempotent and
 reversible with `--restore`.
 
+What the grid does not protect against is the eye that skips a line. So after
+redaction `check_pii.py` reads every screen and clip back with OCR — Vision on
+macOS, tesseract elsewhere — and reports what should not be there: emails,
+crypto addresses and hashes, full or truncated, phone and card numbers, IBANs,
+MRZ lines, and the names it is given. It redacts nothing; it suggests a zone
+around the matched words for the agent to preview. It checks screens already
+marked as redacted too, because that is where a missed zone hides.
+
+Clips are cut from stretches without personal data. A value that stays put for
+the whole clip — a list row with an address — can be pixelated with a zone in
+`clips/redact.tsv`, which every re-cut applies again.
+
 ## Files
 
 | File | What it does |
@@ -122,4 +135,6 @@ reversible with `--restore`.
 | `scripts/rename_screens.py` | selected frames → `screens/` + `index.md` |
 | `scripts/redact_screens.py` | coordinate grid, zone preview, redaction |
 | `scripts/timeline.py` | still and moving segments with durations, timing sheets, extra frames |
-| `scripts/cut_clips.py` | short real-speed clips of transitions → `clips/` + `index.md` |
+| `scripts/cut_clips.py` | short real-speed clips of transitions → `clips/` + `index.md`; static zones from `clips/redact.tsv` |
+| `scripts/check_pii.py` | OCR over screens and clips: personal data that redaction missed |
+| `scripts/ocr_vision.swift` | the macOS Vision helper `check_pii.py` compiles once |

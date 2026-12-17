@@ -12,7 +12,7 @@ folder in and it works.
 
 | Skill | Version | What it does |
 |---|---|---|
-| [apps-exam-screens](apps-exam-screens/) | [1.3.0](apps-exam-screens/CHANGELOG.md) | Turns screen recordings of a mobile app into a named, deduplicated, PII-redacted set of screenshots for UX teardowns; measures time on screen and cuts short real-speed clips of transitions |
+| [apps-exam-screens](apps-exam-screens/) | [1.4.0](apps-exam-screens/CHANGELOG.md) | Turns screen recordings of a mobile app into a named, deduplicated, PII-redacted set of screenshots for UX teardowns; measures time on screen, cuts short real-speed clips of transitions and checks screens and clips for personal data that redaction missed |
 | [figma-component-builder](figma-component-builder/) | [1.0.0](figma-component-builder/CHANGELOG.md) | Builds one design-system component in Figma from its spec — every variant, state, theme and platform — bound to design tokens, never to hardcoded values |
 
 ## Install

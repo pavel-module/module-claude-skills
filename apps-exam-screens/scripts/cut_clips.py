@@ -24,11 +24,20 @@ per clip to clips/index.md. Numbering is continuous per app and never resets.
   --rebuild N|all   re-cut clips already in clips/index.md from their
                     recordings, e.g. after changing --width or --crf.
 
-There is no redaction for clips: cut them from stretches without personal
-data. If a clip cannot avoid it, flag it PII and do not publish it; use
-redacted stills instead.
+Cut clips from stretches without personal data. The one exception is a field
+that stays put for the whole clip — a list row with an address, a header with
+an email: list it in clips/redact.tsv and every cut of that clip, --rebuild
+included, pixelates it. One clip per row, zones as in screens' redact.tsv
+(x,y,w,h in percent of the frame, several separated by ;):
+
+    4<TAB>38.8,74,27,3;2.8,73.2,11,5.6
+
+Anything that moves — a scrolling list, a sheet sliding in over the value —
+cannot be redacted this way: move the window, or flag the clip PII and use
+redacted stills. Check the result with check_pii.py --clips.
 """
 import argparse
+import math
 import re
 import subprocess
 import sys
@@ -58,12 +67,58 @@ def duration(video):
     return float(out.stdout.strip())
 
 
-def cut(video, t0, t1, mp4, jpg, width, crf):
+def frame_size(video, width):
+    out = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries",
+                          "stream=width,height", "-of", "csv=p=0", str(video)],
+                         capture_output=True, text=True, check=True)
+    w, h = (int(x) for x in out.stdout.strip().split(",")[:2])
+    return width, int(round(h * width / w / 2)) * 2
+
+
+def even(v):
+    return int(v) // 2 * 2
+
+
+def video_filter(video, width, zones):
+    """Scale to the lab's width; pixelate the clip's zones, if any, with the
+    same block rule as redact_screens.py: a fine mosaic over text stays readable."""
+    scale = "scale={w}:{h}:flags=lanczos:in_range=pc:out_range=tv,format=yuv420p"
+    if not zones:
+        return ["-vf", f"fps=30,{scale.format(w=width, h=-2)}"]
+    W, H = frame_size(video, width)
+    parts = [f"[0:v]fps=30,{scale.format(w=W, h=H)},split={len(zones) + 1}[base]"
+             + "".join(f"[z{i}]" for i in range(len(zones)))]
+    last = "base"
+    for i, (x, y, w, h) in enumerate(zones):
+        X, Y = even(x / 100 * W), even(y / 100 * H)
+        ZW, ZH = max(2, even(min(w / 100 * W, W - X))), max(2, even(min(h / 100 * H, H - Y)))
+        k = max(10, min(ZW, ZH) // 4)
+        parts.append(f"[z{i}]crop={ZW}:{ZH}:{X}:{Y},scale={math.ceil(ZW / k)}:{math.ceil(ZH / k)}:flags=bilinear,"
+                     f"scale={ZW}:{ZH}:flags=neighbor[p{i}]")
+        parts.append(f"[{last}][p{i}]overlay={X}:{Y}[o{i}]")
+        last = f"o{i}"
+    parts.append(f"[{last}]format=yuv420p[out]")
+    return ["-filter_complex", ";".join(parts), "-map", "[out]"]
+
+
+def read_zones(path):
+    """clips/redact.tsv: clip number, zones x,y,w,h;… in percent."""
+    zones = {}
+    if not path.exists():
+        return zones
+    for line in path.read_text().splitlines():
+        if not line.strip() or line.lstrip().startswith("#"):
+            continue
+        n, spec = line.split("\t")[:2]
+        zones[int(n)] = [tuple(float(v) for v in part.split(",")[:4]) for part in spec.split(";") if part.strip()]
+    return zones
+
+
+def cut(video, t0, t1, mp4, jpg, width, crf, zones=None):
     """Real speed, frame-accurate (the seek is before -i but the clip is re-encoded).
     Screen recordings come as full-range YUV; the web expects limited range."""
-    vf = f"fps=30,scale={width}:-2:flags=lanczos:in_range=pc:out_range=tv,format=yuv420p"
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", f"{t0:.3f}", "-to", f"{t1:.3f}", "-i", str(video),
-                    "-an", "-vf", vf, "-c:v", "libx264", "-profile:v", "high", "-preset", "slow",
+                    "-an", *video_filter(video, width, zones), "-c:v", "libx264", "-profile:v", "high", "-preset", "slow",
                     "-crf", str(crf), "-colorspace", "bt709", "-color_primaries", "bt709",
                     "-color_trc", "bt709", "-color_range", "tv", "-movflags", "+faststart", str(mp4)],
                    check=True)
@@ -100,6 +155,7 @@ def main():
     clips.mkdir(exist_ok=True)
     index = clips / "index.md"
     existing = read_index(index)
+    zones = read_zones(clips / "redact.tsv")
 
     if a.rebuild:
         todo = existing if a.rebuild == "all" else [r for r in existing if r["n"] == int(a.rebuild)]
@@ -108,8 +164,9 @@ def main():
         for r in todo:
             video = pick_video(videos, r["source"])
             mp4 = clips / r["file"]
-            cut(video, r["from"], r["to"], mp4, mp4.with_suffix(".jpg"), a.width, a.crf)
-            print(f"{r['file']}  {mp4.stat().st_size // 1024} KB")
+            cut(video, r["from"], r["to"], mp4, mp4.with_suffix(".jpg"), a.width, a.crf, zones.get(r["n"]))
+            print(f"{r['file']}  {mp4.stat().st_size // 1024} KB"
+                  + (f"  {len(zones[r['n']])} zones redacted" if r["n"] in zones else ""))
         return
 
     if not a.map or not a.app:
@@ -136,7 +193,7 @@ def main():
         n += 1
         name = f"c{n:02d}-{pascal(a.app)}-{pascal(scenario)}" + (f"-{pascal(state)}" if state else "") + ".mp4"
         mp4 = clips / name
-        cut(video, t0, t1, mp4, mp4.with_suffix(".jpg"), a.width, a.crf)
+        cut(video, t0, t1, mp4, mp4.with_suffix(".jpg"), a.width, a.crf, zones.get(n))
         with index.open("a") as f:
             f.write(f"| {n} | {name} | {pascal(scenario)} | {pascal(state) if state else '—'} | {flag or '—'} "
                     f"| {video.name} | {t0:g} | {t1:g} | {screens or '—'} |\n")

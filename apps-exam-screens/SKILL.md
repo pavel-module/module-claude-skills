@@ -1,11 +1,11 @@
 ---
 name: apps-exam-screens
-description: Turns screen recordings of a mobile app into individual screenshots, removes duplicates, groups them by scenario, redacts personal data and lays them out in screens/ named XX-AppName-ScenarioName-State. Use when asked to break down screen recordings, pull screens out of a video, cut screenshots for an app teardown, when new recordings are dropped into an assets/ folder, or when asked how long a screen, a loader or an operation took in a recording, or to cut a short clip of a transition for a finding a still cannot show.
+description: Turns screen recordings of a mobile app into individual screenshots, removes duplicates, groups them by scenario, redacts personal data and lays them out in screens/ named XX-AppName-ScenarioName-State. Use when asked to break down screen recordings, pull screens out of a video, cut screenshots for an app teardown, when new recordings are dropped into an assets/ folder, or when asked how long a screen, a loader or an operation took in a recording, or to cut a short clip of a transition for a finding a still cannot show, or to check screens and clips for personal data that redaction missed.
 ---
 
 # Screen recordings into screens
 
-Version 1.3.0 — see `CHANGELOG.md` for what changed.
+Version 1.4.0 — see `CHANGELOG.md` for what changed.
 
 ## Input and output
 
@@ -198,11 +198,44 @@ labels at all — covering the whole block with one zone is more honest than
 chasing every line: the header, the coat of arms and the item numbers stay
 visible, and that is the structure of the document.
 
+### 5a. Check what redaction missed
+
+Eyes on a grid miss small text: an email under a screen title, a first name
+in a support chat, a truncated wallet address in a list row ("Received from
+0x3b2E…9c41"), half a phone number running off the edge, an issuing office in
+the corner of a document. Before anything is published, read every screen
+back with OCR:
+
+```bash
+python3 $S/check_pii.py $E --clips --name "Jane" --name "Doe" --name jdoe
+```
+
+It reports emails, crypto addresses and hashes (full and truncated), phone
+numbers, card numbers, IBANs, MRZ lines and the names you pass, each with a
+suggested zone in `redact.tsv` format around the matched words only. It checks
+every screen, the ones already redacted too — a redacted screen with a hit is
+a zone that missed. Exit status 1 when anything is found.
+
+- **Names are not guessable.** Pass the account holder's first and last name,
+  handle and email local part with `--name`, or keep them one per line in
+  `~/.config/apps-exam-screens/names.txt`, outside any repository. Never write
+  them into the exam folder.
+- **Known public values** — a provider's support address, a public contract,
+  a demo account in someone's marketing art — go into `.work/pii-allow.txt`,
+  one regular expression per line, with a comment saying why.
+- **A hit is fixed like any miss:** add the suggested zone to the screen's row
+  in `.work/redact.tsv` (one screen, one row — keep the zones already there),
+  `--preview`, redact, run the check again until it is clean.
+- **OCR does not judge documents.** It catches the MRZ, not an issuing office,
+  an occupation or a date: on documents the grid and your eyes stay the check.
+- On macOS it uses Vision through a small Swift helper, compiled once with
+  `swiftc` (Xcode Command Line Tools); elsewhere the `tesseract` CLI.
+
 ### 6. Report
 
 How many screens, which scenarios they fall into, what was discarded and why,
 how many megabytes `screens/` weighs, how many frames carried personal data and
-what was redacted on them. If anything was measured, list each measurement
+what was redacted on them, and what `check_pii.py` found after redaction. If anything was measured, list each measurement
 with its recording and timecode, so it can be checked against the video.
 
 ### 7. Hand off to the project
@@ -279,6 +312,7 @@ printf '12-27-49\t11.0\t22.2\tBuy\tEurcPriceImpact\t\t246, 247\n' > $E/.work/cli
 python3 $S/cut_clips.py $E --app Tuyo --map $E/.work/clips.tsv
 # 3. check every second of it before anyone else sees it
 ffmpeg -i $E/clips/c01-….mp4 -vf "fps=1,scale=150:-2,tile=10x2" -frames:v 1 $E/.work/check.jpg
+python3 $S/check_pii.py $E --clips --name …
 ```
 
 Output: `clips/cNN-AppName-Scenario-State.mp4` — H.264, no sound, 720 px wide,
@@ -295,11 +329,17 @@ Choosing a clip:
 - **Start just before the action, end on the result.** 5–15 seconds; up to 20
   when the length of a wait is the point. The script refuses anything over 30.
 - **Never speed up or slow down.** A clip that shows a wait is a measurement.
-- **No personal data in any frame.** Clips are not redacted: pick a window that
-  avoids names, handles, card digits, addresses, documents, the keyboard on a
-  personal field — and end the clip before the screen that shows them. Check
-  the contact sheet frame by frame, not only the poster. If a window cannot
-  avoid it, flag the row `PII` and use redacted stills instead.
+- **No personal data in any frame.** Pick a window that avoids names, handles,
+  card digits, addresses, documents, the keyboard on a personal field — and end
+  the clip before the screen that shows them. Check the contact sheet frame by
+  frame, not only the poster, and run `check_pii.py --clips`.
+- **A value that stays put can be redacted.** A list row with an address or a
+  header with an email that does not move for the whole clip: list the clip in
+  `clips/redact.tsv` (`4<TAB>38.8,74,27,3;2.8,73.2,11,5.6`, zones as in
+  `redact.tsv`) and re-cut it with `--rebuild 4`. Every later cut and rebuild
+  pixelates it too, so the file lives next to the clips and goes into git. Flag
+  the row `PII, redacted`. Anything that moves cannot be redacted this way:
+  move the window, or flag the row `PII` and use redacted stills instead.
 - **Newest capture only**, like screens: a clip of a scenario that a later
   recording shot again is history.
 

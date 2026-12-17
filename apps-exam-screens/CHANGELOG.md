@@ -13,6 +13,25 @@ read for a skill as:
 
 ## [Unreleased]
 
+## [1.4.0] — 2026-12-17
+
+### Added
+
+- `check_pii.py` — reads every screen, and with `--clips` every clip at two
+  frames a second, back with OCR and reports personal data that redaction
+  missed: emails, crypto addresses and hashes (full and truncated), phone and
+  card numbers, IBANs, MRZ lines, and the names passed with `--name` or kept in
+  `~/.config/apps-exam-screens/names.txt`. Each hit comes with a suggested zone
+  in `redact.tsv` format around the matched words; known public values go into
+  `.work/pii-allow.txt`. Changes nothing; exits 1 when anything is found.
+  OCR is macOS Vision through `ocr_vision.swift`, compiled once and cached,
+  or the `tesseract` CLI.
+- `cut_clips.py` pixelates static zones listed in `clips/redact.tsv`, on the
+  first cut and on every `--rebuild`, so a re-cut cannot bring a redacted value
+  back.
+- `SKILL.md`, step *5a. Check what redaction missed*, and the clip rule for
+  values that stay put.
+
 ## [1.3.0] — 2026-12-16
 
 ### Added
@@ -90,7 +109,9 @@ deduplicated, PII-redacted set of screenshots.
   MRZ on the back of an ID is worse than no detector, because it feels like it
   worked.
 
-[Unreleased]: https://github.com/pavel-module/module-claude-skills/compare/apps-exam-screens-v1.2.0...HEAD
+[Unreleased]: https://github.com/pavel-module/module-claude-skills/compare/apps-exam-screens-v1.4.0...HEAD
+[1.4.0]: https://github.com/pavel-module/module-claude-skills/compare/apps-exam-screens-v1.3.0...apps-exam-screens-v1.4.0
+[1.3.0]: https://github.com/pavel-module/module-claude-skills/compare/apps-exam-screens-v1.2.0...apps-exam-screens-v1.3.0
 [1.2.0]: https://github.com/pavel-module/module-claude-skills/compare/apps-exam-screens-v1.1.0...apps-exam-screens-v1.2.0
 [1.1.0]: https://github.com/pavel-module/module-claude-skills/compare/apps-exam-screens-v1.0.0...apps-exam-screens-v1.1.0
 [1.0.0]: https://github.com/pavel-module/module-claude-skills/releases/tag/apps-exam-screens-v1.0.0
